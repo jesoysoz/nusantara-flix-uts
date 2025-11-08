@@ -21,24 +21,43 @@ app.use(express.json());
 // GET semua media
 app.get('/api/media', async (req, res) => {
   try {
-    const [rows] = await db.query('SELECT * FROM media ORDER BY id_media DESC');
+    // Ambil data dengan nama kolom database, tapi aliaskan agar frontend tetap bisa pakai
+    const [rows] = await db.query(`
+      SELECT 
+        id_media,
+        judul as title,
+        tahun_rilis as year,
+        genre
+      FROM media 
+      ORDER BY id_media DESC
+    `);
     res.status(200).json(rows);
   } catch (err) {
-    res.status(500).json({ message: 'Kesalahan Server' });
+    console.error('Error saat mengambil data:', err);
+    res.status(500).json({ message: 'Kesalahan Server', error: err.message });
   }
 });
 
 // GET berdasarkan ID
 app.get('/api/media/:id', async (req, res) => {
   try {
-    const [rows] = await db.query('SELECT * FROM media WHERE id_media = ?', [req.params.id]);
+    const [rows] = await db.query(`
+      SELECT 
+        id_media,
+        judul as title,
+        tahun_rilis as year,
+        genre
+      FROM media 
+      WHERE id_media = ?
+    `, [req.params.id]);
     if (rows.length > 0) {
       res.status(200).json(rows[0]);
     } else {
       res.status(404).json({ message: 'Media tidak ditemukan' });
     }
   } catch (error) {
-    res.status(500).json({ message: 'Kesalahan Server' });
+    console.error('Error saat mengambil data:', error);
+    res.status(500).json({ message: 'Kesalahan Server', error: error.message });
   }
 });
 
@@ -52,11 +71,13 @@ app.post('/api/media', async (req, res) => {
     return res.status(400).json({ message: 'Title, Year, dan Genre harus diisi' });
   }
   try {
-    const sql = 'INSERT INTO media (title, year, genre) VALUES (?, ?, ?)';
+    // Sesuaikan nama kolom dengan database: judul, tahun_rilis, genre
+    const sql = 'INSERT INTO media (judul, tahun_rilis, genre) VALUES (?, ?, ?)';
     const [result] = await db.query(sql, [title, year, genre]);
     res.status(201).json({ id_media: result.insertId, title, year, genre });
   } catch (error) {
-    res.status(500).json({ message: 'Kesalahan Server' });
+    console.error('Error saat menyimpan:', error);
+    res.status(500).json({ message: 'Kesalahan Server', error: error.message });
   }
 });
 
@@ -73,7 +94,8 @@ app.put('/api/media/:id', async (req, res) => {
   }
 
   try {
-    const sql = 'UPDATE media SET title = ?, year = ?, genre = ? WHERE id_media = ?';
+    // Sesuaikan nama kolom dengan database
+    const sql = 'UPDATE media SET judul = ?, tahun_rilis = ?, genre = ? WHERE id_media = ?';
     const [result] = await db.query(sql, [title, year, genre, id]);
     
     if (result.affectedRows === 0) {
@@ -82,7 +104,8 @@ app.put('/api/media/:id', async (req, res) => {
 
     res.status(200).json({ id_media: parseInt(id), title, year, genre });
   } catch (error) {
-    res.status(500).json({ message: 'Kesalahan Server' });
+    console.error('Error saat update:', error);
+    res.status(500).json({ message: 'Kesalahan Server', error: error.message });
   }
 });
 
